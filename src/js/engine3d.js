@@ -105,6 +105,14 @@
     // badge (dept color)
     g.fillStyle = opt.badge || '#f0b429';
     g.fillRect(62, 84, 8, 8);
+    if (opt.tag) {
+      g.fillStyle = 'rgba(10,16,24,.9)';
+      g.beginPath(); g.arc(48, 92, 15, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#63b3ed'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#9fd0ff'; g.font = '700 14px "Segoe UI",Tahoma,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(opt.tag, 48, 93);
+    }
     return cv;
   }
 
