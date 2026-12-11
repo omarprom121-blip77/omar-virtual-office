@@ -1,0 +1,11 @@
+# المفاتيح والأسرار
+.env
+.env.*
+!.env.example
+
+# ملفات النظام والمحرر
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
