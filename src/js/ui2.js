@@ -21,6 +21,7 @@
       const open = S.openTasksFor(p.id).length;
       const kind = p.kind === 'demo' ? '<span class="badge b-demo">تجريبي</span>'
         : p.kind === 'assistant' ? '<span class="badge">مساعد آلي' + (p.assistantConnected ? ' مربوط' : ' غير مربوط') + '</span>'
+        : p.kind === 'agent' ? '<span class="badge b-agent">وكيل آلي</span>'
         : '<span class="badge">موظف</span>';
       return '<div class="person-card" data-person="' + esc(p.id) + '">' +
         '<div class="pc-head">' + UI.avatarHtml(p) +
@@ -163,6 +164,16 @@
         '<label class="field"><span>الأهداف الثلاثة (سطر لكل هدف)</span><textarea class="input" id="setGoals" rows="3">' + esc((st.goals || []).join('\n')) + '</textarea></label>' +
       '</div>' +
 
+      '<div class="panel"><h3>بيانات المكتب من ملف</h3>' +
+        '<p class="muted">التطبيق بيقرا <b>office-data.json</b> من الريبو. لو مفيش بيانات محلية، بيبذر منها أول مرة. تعديلاتك المحلية بتتحفظ في المتصفح وبتفضل هي الأولى — والاستيراد بيستبدلها لما تطلبه.</p>' +
+        '<div class="list-row"><div class="grow"><b>حالة الملف</b><div class="dim">' + esc(global.App.dataFileSummary()) + '</div></div></div>' +
+        '<div class="row-actions">' +
+        '<button class="btn btn-sm btn-primary" id="dfImport" type="button">استيراد من office-data.json</button>' +
+        '<button class="btn btn-sm" id="dfExport" type="button">تصدير بياناتك بصيغة office-data.json</button>' +
+        '</div>' +
+        '<div class="dim" style="margin-top:8px">الاستيراد بيستبدل: الأقسام (' + st.departments.length + ') والأشخاص (' + st.people.filter((p) => p.kind !== 'assistant').length + ') والمهام (' + st.tasks.length + '). العملاء المحتملون مش بيتلمسوا.</div>' +
+      '</div>' +
+
       '<div class="panel"><h3>الربط والتكاملات</h3><p class="muted">كل الحاجات دي غير مربوطة فعليًا. مكتوب جنب كل واحدة إنها متوقفة، ومحدش بيبعت رسالة أو بينشر حاجة من غير موافقة.</p>' +
         st.integrations.map((i) => '<div class="list-row"><div class="grow"><b>' + esc(i.name) + '</b><div class="dim">' + esc(i.note) + '</div></div>' +
           '<button class="btn btn-sm" disabled type="button">' + (i.on ? 'مربوط' : 'غير مربوط') + '</button></div>').join('') +
@@ -198,6 +209,10 @@
     wrap.querySelectorAll('[data-del-person]').forEach((b) => b.addEventListener('click', () => global.App.deletePerson(b.getAttribute('data-del-person'))));
     wrap.querySelectorAll('[data-edit-project]').forEach((b) => b.addEventListener('click', () => global.Forms.projectModal(b.getAttribute('data-edit-project'))));
     wrap.querySelectorAll('[data-del-project]').forEach((b) => b.addEventListener('click', () => global.App.deleteProject(b.getAttribute('data-del-project'))));
+    const dfi = document.getElementById('dfImport');
+    if (dfi) dfi.addEventListener('click', () => global.App.importDataFile());
+    const dfe = document.getElementById('dfExport');
+    if (dfe) dfe.addEventListener('click', () => global.App.exportSchema());
     const exp = document.getElementById('exportData');
     if (exp) exp.addEventListener('click', () => global.App.exportData());
     const wipe = document.getElementById('wipeDemo');
