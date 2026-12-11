@@ -24,7 +24,7 @@
     const p = id ? S.person(id) : null;
     const st = S.state;
     const deptOpts = st.departments.map((d) => '<option value="' + esc(d.id) + '"' + (p && p.deptId === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('');
-    const kindOpts = [['employee', 'موظف حقيقي (بدون تسجيل دخول)'], ['demo', 'عضو تجريبي'], ['assistant', 'مساعد آلي']]
+    const kindOpts = [['employee', 'موظف حقيقي (بدون تسجيل دخول)'], ['agent', 'وكيل آلي (بياناته من office-data.json)'], ['demo', 'عضو تجريبي'], ['assistant', 'مساعد آلي (الشات)']]
       .map(([v, l]) => '<option value="' + v + '"' + (p && p.kind === v ? ' selected' : '') + '>' + l + '</option>').join('');
     const seeOpts = [['own', 'مهامه فقط'], ['dept', 'مهام قسمه'], ['all', 'كل المهام']]
       .map(([v, l]) => '<option value="' + v + '"' + (p && p.perms && p.perms.see === v ? ' selected' : '') + '>' + l + '</option>').join('');
