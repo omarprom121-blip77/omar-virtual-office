@@ -114,7 +114,9 @@
       ? '<span class="chip is-demo">عضو تجريبي — للعرض</span>'
       : p.kind === 'assistant'
         ? (p.assistantConnected ? '<span class="chip is-live">مساعد آلي مربوط</span>' : '<span class="chip">مساعد آلي — غير مربوط</span>')
-        : '<span class="chip is-live">موظف حقيقي (بدون تسجيل دخول)</span>';
+        : p.kind === 'agent'
+          ? '<span class="chip is-agent">وكيل آلي — مش شخص</span>'
+          : '<span class="chip is-live">موظف حقيقي (بدون تسجيل دخول)</span>';
     const last = tasks.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
     body.innerHTML =
       '<div class="side-head">' +
@@ -130,6 +132,7 @@
         (global.App.canManage() ? '<button class="btn btn-sm btn-ghost" data-act="edit-person" type="button">تعديل</button>' : '') +
       '</div>' +
       (p.note ? '<div class="card-note" style="margin-top:10px">' + esc(p.note) + '</div>' : '') +
+      (p.kind === 'agent' ? '<div class="card-note" style="margin-top:6px;border-color:#443a6b">شغل الوكيل ده جاي من ملف office-data.json. التطبيق بيعرضه، ومش بيدّعي إنه حصل تنفيذ جواه.</div>' : '') +
       '<div class="section"><h4>المسؤوليات</h4>' +
         (p.responsibilities && p.responsibilities.length
           ? '<ul>' + p.responsibilities.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>'
