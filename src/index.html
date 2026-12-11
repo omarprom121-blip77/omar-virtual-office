@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>المكتب الافتراضي — عمر بيبني</title>
+<meta name="description" content="مكتب ثلاثي الأبعاد تفاعلي: امشِ داخل المكتب، افتح بطاقة أي شخص أو قسم، وأدر المهام والتسليمات من مكان واحد." />
+<meta name="theme-color" content="#0d1117" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f0b429'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%2320180a'%3E%D8%B9%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+<div id="app" class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" id="brandMark">ع</div>
+      <div class="brand-text">
+        <div class="brand-name" id="brandName">عمر بيبني</div>
+        <div class="brand-field" id="brandField">تصميم وتطوير مواقع</div>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="أقسام التطبيق">
+      <button class="tab is-active" data-view="office" type="button">المكتب</button>
+      <button class="tab" data-view="board" type="button">اللوحة</button>
+      <button class="tab" data-view="team" type="button">الفريق</button>
+      <button class="tab" data-view="tasks" type="button">المهام</button>
+      <button class="tab" data-view="leads" type="button" id="leadsTab">العملاء المحتملون</button>
+      <button class="tab" data-view="settings" type="button">الإعدادات</button>
+    </nav>
+
+    <div class="topbar-side">
+      <button class="viewer-chip" id="viewerChip" type="button" title="وضع العرض: بدّل بين المالك، عضو فريق، وعميل">
+        <span id="viewerChipText">المالك</span>
+      </button>
+      <span class="save-pill" id="savePill" title="حالة الحفظ">جاهز</span>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ============ 3D OFFICE ============ -->
+    <section class="view view-office is-active" id="view-office">
+      <div class="stage" id="stage">
+        <canvas id="scene3d" aria-label="مكتب ثلاثي الأبعاد"></canvas>
+
+        <div class="hud hud-top">
+          <div class="today-strip" id="todayStrip"></div>
+        </div>
+
+        <div class="hud hud-bottom">
+          <div class="nav-panel">
+            <div class="nav-title">تنقّل سريع</div>
+            <div class="nav-list" id="navList"></div>
+          </div>
+          <div class="pad" id="pad" aria-label="أزرار الحركة">
+            <button class="pad-btn pad-up" data-move="fwd" type="button" aria-label="لأمام">▲</button>
+            <button class="pad-btn pad-left" data-move="left" type="button" aria-label="يسار">◀</button>
+            <button class="pad-btn pad-right" data-move="right" type="button" aria-label="يمين">▶</button>
+            <button class="pad-btn pad-down" data-move="back" type="button" aria-label="خلف">▼</button>
+            <button class="pad-btn pad-center" data-move="stop" type="button" aria-label="قف">■</button>
+          </div>
+          <div class="minimap-wrap">
+            <canvas id="minimap" width="200" height="160" aria-label="خريطة المكتب"></canvas>
+            <div class="minimap-hint">اضغط على الخريطة للانتقال</div>
+          </div>
+        </div>
+
+        <div class="hint-bar" id="hintBar">
+          اسحب بالماوس للنظر · W/A/S/D أو الأسهم للمشي · اضغط على أي شخص أو قسم
+        </div>
+
+        <div class="crosshair" id="crosshair"></div>
+      </div>
+
+      <aside class="side" id="sidePanel">
+        <div class="side-empty" id="sideEmpty">
+          <div class="side-empty-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#8ea4c0" stroke-width="1.4" stroke-linecap="round"><path d="M3 21h18M5 21V6l7-3 7 3v15M9 9h2M13 9h2M9 13h2M13 13h2M9 17h6"/></svg></div>
+          <p>اضغط على أي شخص أو قسم أو لوحة المهام داخل المكتب لعرض التفاصيل وإدارتها من هنا.</p>
+        </div>
+        <div class="side-body" id="sideBody" hidden></div>
+      </aside>
+    </section>
+
+    <!-- ============ 2D BOARD ============ -->
+    <section class="view view-board" id="view-board">
+      <div class="board-head">
+        <div>
+          <h2>لوحة المهام</h2>
+          <p class="muted" id="boardSub">نفس المهام اللي في المكتب، بشكل يشتغل على الموبايل والأجهزة البطيئة.</p>
+        </div>
+        <div class="board-actions">
+          <input class="input" id="boardSearch" placeholder="ابحث في المهام أو المشاريع…" />
+          <button class="btn btn-primary" id="boardNewTask" type="button">+ مهمة جديدة</button>
+        </div>
+      </div>
+      <div class="board" id="boardCols"></div>
+    </section>
+
+    <!-- ============ TEAM ============ -->
+    <section class="view view-team" id="view-team">
+      <div class="board-head">
+        <div>
+          <h2>الفريق</h2>
+          <p class="muted" id="teamSub">كل شخص، مسؤولياته، وحالته الحالية.</p>
+        </div>
+        <div class="board-actions">
+          <button class="btn btn-primary" id="teamNewPerson" type="button">+ إضافة شخص</button>
+        </div>
+      </div>
+      <div class="people-grid" id="peopleGrid"></div>
+    </section>
+
+    <!-- ============ TASKS TABLE ============ -->
+    <section class="view view-tasks" id="view-tasks">
+      <div class="board-head">
+        <div>
+          <h2>كل المهام</h2>
+          <p class="muted">فلتر حسب الحالة أو القسم أو الشخص، وشوف التسليمات.</p>
+        </div>
+        <div class="board-actions">
+          <select class="input" id="taskFilterStatus">
+            <option value="">كل الحالات</option>
+            <option value="new">جديد</option>
+            <option value="progress">قيد التنفيذ</option>
+            <option value="review">بانتظار المراجعة</option>
+            <option value="done">مكتمل</option>
+          </select>
+          <select class="input" id="taskFilterDept"><option value="">كل الأقسام</option></select>
+          <button class="btn btn-primary" id="tasksNewTask" type="button">+ مهمة جديدة</button>
+        </div>
+      </div>
+      <div class="task-table-wrap">
+        <table class="task-table" id="taskTable">
+          <thead>
+            <tr>
+              <th>المهمة</th><th>المشروع</th><th>المسؤول عن التسليم</th><th>القسم</th>
+              <th>الاستحقاق</th><th>الحالة</th><th>المخرج المطلوب</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="taskTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ LEADS ============ -->
+    <section class="view view-leads" id="view-leads">
+      <div class="board-head">
+        <div>
+          <h2>العملاء المحتملون</h2>
+          <p class="muted">المرحلة، آخر تواصل، والخطوة الجاية بتاريخها. تقدر تخفي القسم ده من الإعدادات.</p>
+        </div>
+        <div class="board-actions">
+          <button class="btn btn-primary" id="leadNew" type="button">+ عميل محتمل</button>
+        </div>
+      </div>
+      <div class="leads" id="leadsList"></div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view view-settings" id="view-settings">
+      <div class="settings-wrap" id="settingsWrap"></div>
+    </section>
+
+  </main>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modalTitle">—</h3>
+        <button class="icon-btn" id="modalClose" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="js/store.js"></script>
+<script src="js/engine3d.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/render.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/ui2.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
