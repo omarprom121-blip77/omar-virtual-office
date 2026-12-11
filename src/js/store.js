@@ -122,7 +122,7 @@
         { id: 'tasks', name: 'إدارة مهام خارجية', on: false, note: 'غير مربوط — المهام هنا فقط' },
         { id: 'files', name: 'التخزين السحابي', on: false, note: 'غير مربوط — مفيش رفع ملفات' }
       ],
-      meta: { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), seeded: true }
+      meta: { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), seeded: true, fileVersion: null, fileUpdatedAt: null, importedAt: null }
     };
   }
 
@@ -301,6 +301,7 @@
       });
     }
     data.meta = data.meta || {};
+    ['fileVersion', 'fileUpdatedAt', 'importedAt'].forEach((k) => { if (!(k in data.meta)) data.meta[k] = null; });
     return data;
   }
 
