@@ -379,6 +379,15 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
   font-size:12px;color:#b9cbe6;direction:ltr;text-align:left;overflow:auto;margin:8px 0;white-space:pre
 }
 
+/* ---------- data file banner + agent chips ---------- */
+.data-banner{
+  pointer-events:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:rgba(24,32,48,.95);border:1px solid #3c4a6b;border-radius:12px;
+  padding:7px 11px;font-size:12.5px;color:var(--text);margin-top:6px
+}
+.chip.is-agent{border-color:#443a6b;color:#c7b3ff}
+.badge.b-agent{border-color:#443a6b;color:#c7b3ff}
+
 </style>
 </head>
 <body>
@@ -419,6 +428,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
 
         <div class="hud hud-top">
           <div class="today-strip" id="todayStrip"></div>
+          <div class="data-banner" id="dataBanner" hidden></div>
         </div>
 
         <div class="hud hud-bottom">
@@ -678,7 +688,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
         { id: 'tasks', name: 'إدارة مهام خارجية', on: false, note: 'غير مربوط — المهام هنا فقط' },
         { id: 'files', name: 'التخزين السحابي', on: false, note: 'غير مربوط — مفيش رفع ملفات' }
       ],
-      meta: { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), seeded: true }
+      meta: { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), seeded: true, fileVersion: null, fileUpdatedAt: null, importedAt: null }
     };
   }
 
@@ -857,6 +867,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       });
     }
     data.meta = data.meta || {};
+    ['fileVersion', 'fileUpdatedAt', 'importedAt'].forEach((k) => { if (!(k in data.meta)) data.meta[k] = null; });
     return data;
   }
 
@@ -1728,7 +1739,9 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       ? '<span class="chip is-demo">عضو تجريبي — للعرض</span>'
       : p.kind === 'assistant'
         ? (p.assistantConnected ? '<span class="chip is-live">مساعد آلي مربوط</span>' : '<span class="chip">مساعد آلي — غير مربوط</span>')
-        : '<span class="chip is-live">موظف حقيقي (بدون تسجيل دخول)</span>';
+        : p.kind === 'agent'
+          ? '<span class="chip is-agent">وكيل آلي — مش شخص</span>'
+          : '<span class="chip is-live">موظف حقيقي (بدون تسجيل دخول)</span>';
     const last = tasks.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
     body.innerHTML =
       '<div class="side-head">' +
@@ -1744,6 +1757,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
         (global.App.canManage() ? '<button class="btn btn-sm btn-ghost" data-act="edit-person" type="button">تعديل</button>' : '') +
       '</div>' +
       (p.note ? '<div class="card-note" style="margin-top:10px">' + esc(p.note) + '</div>' : '') +
+      (p.kind === 'agent' ? '<div class="card-note" style="margin-top:6px;border-color:#443a6b">شغل الوكيل ده جاي من ملف office-data.json. التطبيق بيعرضه، ومش بيدّعي إنه حصل تنفيذ جواه.</div>' : '') +
       '<div class="section"><h4>المسؤوليات</h4>' +
         (p.responsibilities && p.responsibilities.length
           ? '<ul>' + p.responsibilities.map((r) => '<li>' + esc(r) + '</li>').join('') + '</ul>'
@@ -1858,6 +1872,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       const open = S.openTasksFor(p.id).length;
       const kind = p.kind === 'demo' ? '<span class="badge b-demo">تجريبي</span>'
         : p.kind === 'assistant' ? '<span class="badge">مساعد آلي' + (p.assistantConnected ? ' مربوط' : ' غير مربوط') + '</span>'
+        : p.kind === 'agent' ? '<span class="badge b-agent">وكيل آلي</span>'
         : '<span class="badge">موظف</span>';
       return '<div class="person-card" data-person="' + esc(p.id) + '">' +
         '<div class="pc-head">' + UI.avatarHtml(p) +
@@ -2000,6 +2015,16 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
         '<label class="field"><span>الأهداف الثلاثة (سطر لكل هدف)</span><textarea class="input" id="setGoals" rows="3">' + esc((st.goals || []).join('\n')) + '</textarea></label>' +
       '</div>' +
 
+      '<div class="panel"><h3>بيانات المكتب من ملف</h3>' +
+        '<p class="muted">التطبيق بيقرا <b>office-data.json</b> من الريبو. لو مفيش بيانات محلية، بيبذر منها أول مرة. تعديلاتك المحلية بتتحفظ في المتصفح وبتفضل هي الأولى — والاستيراد بيستبدلها لما تطلبه.</p>' +
+        '<div class="list-row"><div class="grow"><b>حالة الملف</b><div class="dim">' + esc(global.App.dataFileSummary()) + '</div></div></div>' +
+        '<div class="row-actions">' +
+        '<button class="btn btn-sm btn-primary" id="dfImport" type="button">استيراد من office-data.json</button>' +
+        '<button class="btn btn-sm" id="dfExport" type="button">تصدير بياناتك بصيغة office-data.json</button>' +
+        '</div>' +
+        '<div class="dim" style="margin-top:8px">الاستيراد بيستبدل: الأقسام (' + st.departments.length + ') والأشخاص (' + st.people.filter((p) => p.kind !== 'assistant').length + ') والمهام (' + st.tasks.length + '). العملاء المحتملون مش بيتلمسوا.</div>' +
+      '</div>' +
+
       '<div class="panel"><h3>الربط والتكاملات</h3><p class="muted">كل الحاجات دي غير مربوطة فعليًا. مكتوب جنب كل واحدة إنها متوقفة، ومحدش بيبعت رسالة أو بينشر حاجة من غير موافقة.</p>' +
         st.integrations.map((i) => '<div class="list-row"><div class="grow"><b>' + esc(i.name) + '</b><div class="dim">' + esc(i.note) + '</div></div>' +
           '<button class="btn btn-sm" disabled type="button">' + (i.on ? 'مربوط' : 'غير مربوط') + '</button></div>').join('') +
@@ -2035,6 +2060,10 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     wrap.querySelectorAll('[data-del-person]').forEach((b) => b.addEventListener('click', () => global.App.deletePerson(b.getAttribute('data-del-person'))));
     wrap.querySelectorAll('[data-edit-project]').forEach((b) => b.addEventListener('click', () => global.Forms.projectModal(b.getAttribute('data-edit-project'))));
     wrap.querySelectorAll('[data-del-project]').forEach((b) => b.addEventListener('click', () => global.App.deleteProject(b.getAttribute('data-del-project'))));
+    const dfi = document.getElementById('dfImport');
+    if (dfi) dfi.addEventListener('click', () => global.App.importDataFile());
+    const dfe = document.getElementById('dfExport');
+    if (dfe) dfe.addEventListener('click', () => global.App.exportSchema());
     const exp = document.getElementById('exportData');
     if (exp) exp.addEventListener('click', () => global.App.exportData());
     const wipe = document.getElementById('wipeDemo');
@@ -2073,7 +2102,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     const p = id ? S.person(id) : null;
     const st = S.state;
     const deptOpts = st.departments.map((d) => '<option value="' + esc(d.id) + '"' + (p && p.deptId === d.id ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('');
-    const kindOpts = [['employee', 'موظف حقيقي (بدون تسجيل دخول)'], ['demo', 'عضو تجريبي'], ['assistant', 'مساعد آلي']]
+    const kindOpts = [['employee', 'موظف حقيقي (بدون تسجيل دخول)'], ['agent', 'وكيل آلي (بياناته من office-data.json)'], ['demo', 'عضو تجريبي'], ['assistant', 'مساعد آلي (الشات)']]
       .map(([v, l]) => '<option value="' + v + '"' + (p && p.kind === v ? ' selected' : '') + '>' + l + '</option>').join('');
     const seeOpts = [['own', 'مهامه فقط'], ['dept', 'مهام قسمه'], ['all', 'كل المهام']]
       .map(([v, l]) => '<option value="' + v + '"' + (p && p.perms && p.perms.see === v ? ' selected' : '') + '>' + l + '</option>').join('');
@@ -2538,6 +2567,265 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
   global.AI = AI;
 })(window);
 
+/* ===== js/datafile.js ===== */
+/* datafile.js — قراءة office-data.json واستيراده، وتصدير الحالة بنفس الصيغة */
+(function (global) {
+  'use strict';
+  const S = global.Store;
+
+  const STATUS_MAP = {
+    'new': 'new', 'جديد': 'new', 'todo': 'new',
+    'progress': 'progress', 'in_progress': 'progress', 'قيد التنفيذ': 'progress', 'شغال': 'progress',
+    'review': 'review', 'waiting_review': 'review', 'بانتظار المراجعة': 'review', 'مراجعة': 'review',
+    'done': 'done', 'completed': 'done', 'مكتمل': 'done', 'خلص': 'done'
+  };
+  const AVAIL_MAP = {
+    'available': 'available', 'متاح': 'available',
+    'busy': 'busy', 'مشغول': 'busy',
+    'away': 'away', 'خارج المكتب': 'away'
+  };
+
+  const slug = (s) => String(s || '').trim().toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'item';
+
+  function normalize(raw) {
+    if (!raw || typeof raw !== 'object') throw new Error('الملف مش JSON صحيح.');
+    const departments = Array.isArray(raw.departments) ? raw.departments : [];
+    const people = Array.isArray(raw.people) ? raw.people : [];
+    const tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+    return {
+      meta: raw.meta && typeof raw.meta === 'object' ? raw.meta : {},
+      departments: departments,
+      people: people,
+      tasks: tasks,
+      empty: departments.length === 0 && people.length === 0 && tasks.length === 0
+    };
+  }
+
+  function toState(raw) {
+    const data = normalize(raw);
+    const st = S.state;
+
+    /* departments */
+    const deptIds = {};
+    const departments = data.departments.map((d, i) => {
+      const name = String(d.name || d.title || ('قسم ' + (i + 1)));
+      const id = d.id ? String(d.id) : 'dep-' + slug(name);
+      deptIds[id] = id; deptIds[name] = id;
+      return {
+        id: id,
+        name: name,
+        color: d.color || ['#f0b429', '#63b3ed', '#3ddc97', '#c7b3ff', '#ffb454'][i % 5],
+        responsibilities: Array.isArray(d.responsibilities) ? d.responsibilities.slice() : []
+      };
+    });
+    const deptOf = (v) => {
+      if (!v) return departments.length ? departments[0].id : '';
+      const key = String(v).trim();
+      return deptIds[key] || deptIds[slug(key)] || (departments.find((d) => slug(d.name) === slug(key)) || {}).id || '';
+    };
+
+    /* people */
+    const personIds = {};
+    const people = data.people.map((p, i) => {
+      const name = String(p.name || ('شخص ' + (i + 1)));
+      const id = p.id ? String(p.id) : 'p-' + slug(name);
+      personIds[id] = id; personIds[name] = id;
+      const kindRaw = String(p.kind || 'human').toLowerCase();
+      const kind = kindRaw === 'agent' || kindRaw === 'assistant' ? 'agent' : 'human';
+      return {
+        id: id,
+        name: name,
+        title: String(p.role || p.title || (kind === 'agent' ? 'وكيل آلي' : '')),
+        deptId: deptOf(p.department || p.dept || p.department_id),
+        kind: kind,
+        isDemo: false,
+        status: AVAIL_MAP[String(p.status || 'available').toLowerCase()] || AVAIL_MAP[p.status] || 'available',
+        responsibilities: Array.isArray(p.responsibilities) ? p.responsibilities.slice() : [],
+        note: String(p.note || (kind === 'agent' ? 'وكيل آلي — الشغل المنسوب له جاي من ملف البيانات، مش تنفيذ حقيقي جوه التطبيق.' : '')),
+        perms: { see: kind === 'agent' ? 'dept' : 'own', manage: false }
+      };
+    });
+    const ownerOf = (v) => {
+      if (!v) return '';
+      const key = String(v).trim();
+      return personIds[key] || personIds[slug(key)] || (people.find((p) => slug(p.name) === slug(key)) || {}).id || '';
+    };
+
+    /* projects derived from tasks */
+    const projects = [];
+    const projectIds = {};
+    data.tasks.forEach((t) => {
+      const name = String(t.project || '').trim();
+      if (!name) return;
+      const id = projectIds[name] || 'pr-' + slug(name);
+      if (!projectIds[name]) {
+        projectIds[name] = id;
+        projects.push({ id: id, name: name, client: String(t.client || ''), clientPortal: !!t.client_portal });
+      }
+    });
+
+    /* tasks */
+    const tasks = data.tasks.map((t, i) => {
+      const handovers = [];
+      const pushHandover = (h) => {
+        if (!h || typeof h !== 'object') return;
+        handovers.push({
+          at: h.at || h.date || data.meta.updated_at || new Date().toISOString(),
+          fromDept: deptOf(h.from || h.from_department),
+          toDept: deptOf(h.to || h.to_department),
+          byPerson: ownerOf(h.by || h.handed_by),
+          what: String(h.what || h.handed || ''),
+          nextOwner: ownerOf(h.next_owner || h.next || h.owner_next)
+        });
+      };
+      if (Array.isArray(t.handovers)) t.handovers.forEach(pushHandover);
+      if (t.handover) pushHandover(t.handover);
+
+      const owner = ownerOf(t.owner || t.assignee);
+      const ownerPerson = people.find((p) => p.id === owner);
+      const deptId = t.department ? deptOf(t.department) : (ownerPerson ? ownerPerson.deptId : (departments[0] || {}).id || '');
+      const statusRaw = String(t.status || 'new').toLowerCase();
+      return {
+        id: t.id ? String(t.id) : 't-' + slug(t.title || ('task-' + i)) + '-' + i,
+        title: String(t.title || 'مهمة بدون عنوان'),
+        projectId: t.project ? (projectIds[String(t.project).trim()] || '') : '',
+        deptId: deptId,
+        ownerPersonId: owner,
+        status: STATUS_MAP[statusRaw] || STATUS_MAP[t.status] || 'new',
+        dueDate: String(t.due || t.due_date || ''),
+        output: String(t.output || t.required_output || ''),
+        waitingOnOwner: !!t.waiting_on_owner,
+        clientVisible: t.client_visible === undefined ? true : !!t.client_visible,
+        demo: false,
+        handovers: handovers,
+        updates: Array.isArray(t.updates) ? t.updates.map((u) => ({
+          at: u.at || new Date().toISOString(),
+          by: u.by || 'file',
+          text: String(u.text || u.note || '')
+        })) : (Array.isArray(t.notes) ? t.notes.map((n) => ({ at: new Date().toISOString(), by: 'file', text: String(n) })) : []),
+        createdAt: t.created_at || data.meta.updated_at || new Date().toISOString(),
+        updatedAt: t.updated_at || data.meta.updated_at || new Date().toISOString(),
+        ownerIsAgent: !!(ownerPerson && ownerPerson.kind === 'agent')
+      };
+    });
+
+    /* keep the AI employee avatar */
+    if (!people.some((p) => p.kind === 'assistant') && st) {
+      const ai = (st.people || []).find((p) => p.kind === 'assistant');
+      if (ai) people.push(Object.assign({}, ai));
+    }
+
+    return {
+      departments: departments,
+      people: people,
+      projects: projects,
+      tasks: tasks,
+      meta: {
+        fileVersion: data.meta.version === undefined ? null : data.meta.version,
+        fileUpdatedAt: data.meta.updated_at || null,
+        fileNote: data.meta.note || '',
+        importedAt: new Date().toISOString()
+      }
+    };
+  }
+
+  const DataFile = {
+    url: 'office-data.json',
+    lastFile: null,
+    lastError: '',
+
+    async fetchFile() {
+      try {
+        const res = await fetch(this.url + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) { this.lastFile = null; this.lastError = res.status === 404 ? 'مفيش ملف office-data.json في الريبو.' : ('HTTP ' + res.status); return null; }
+        const raw = await res.json();
+        this.lastFile = normalize(raw);
+        this.lastError = '';
+        return this.lastFile;
+      } catch (err) {
+        this.lastFile = null;
+        this.lastError = 'مش قادر أقرا office-data.json (' + (err.message || 'خطأ') + ')';
+        return null;
+      }
+    },
+
+    /* استيراد كامل: بيستبدل الأقسام والأشخاص والمهام */
+    applyFile(file) {
+      const mapped = toState(file);
+      const st = S.state;
+      st.departments = mapped.departments.length ? mapped.departments : st.departments;
+      st.people = mapped.people.length ? mapped.people : st.people;
+      st.projects = mapped.projects;
+      st.tasks = mapped.tasks;
+      Object.assign(st.meta, mapped.meta);
+      st.meta.seeded = false;
+    },
+
+    /* عند الإقلاع: لو مفيش بيانات محلية، ابذر من الملف. لو فيه، ما تلمسش حاجة */
+    async bootstrap() {
+      const file = await this.fetchFile();
+      if (!file || file.empty) return { seeded: false, pending: false };
+      const st = S.state;
+      const untouchedDemo = st.meta.seeded === true &&
+        (st.tasks || []).every((t) => t.demo) &&
+        (st.people || []).every((p) => p.kind === 'owner' || p.kind === 'demo' || p.kind === 'assistant');
+      const hasLocal = !untouchedDemo && ((st.tasks || []).length > 0 || (st.people || []).some((p) => p.kind !== 'assistant' && p.kind !== 'demo' && p.kind !== 'owner'));
+      if (!hasLocal) {
+        this.applyFile(file);
+        await S.saveNow();
+        S.emit('datafile');
+        return { seeded: true, pending: false };
+      }
+      const changed = String(st.meta.fileVersion) !== String(file.meta.version === undefined ? null : file.meta.version) ||
+        String(st.meta.fileUpdatedAt || '') !== String(file.meta.updated_at || '');
+      return { seeded: false, pending: changed };
+    },
+
+    async importNow() {
+      const file = await this.fetchFile();
+      if (!file) return { ok: false, error: this.lastError };
+      if (file.empty) return { ok: false, error: 'الملف موجود بس فاضي (مفيش أقسام ولا أشخاص ولا مهام).' };
+      this.applyFile(file);
+      await S.saveNow();
+      S.emit('datafile');
+      return { ok: true };
+    },
+
+    /* تصدير بصيغة office-data.json نفسه */
+    exportSchema() {
+      const st = S.state;
+      const deptName = (id) => (S.dept(id) ? S.dept(id).name : '');
+      return {
+        meta: {
+          version: (st.meta.fileVersion || 0) + 1,
+          updated_at: new Date().toISOString(),
+          note: 'اتصدّر من التطبيق — ' + st.brand.name
+        },
+        departments: st.departments.map((d) => ({ id: d.id, name: d.name, color: d.color, responsibilities: d.responsibilities || [] })),
+        people: st.people.filter((p) => p.kind !== 'assistant').map((p) => ({
+          id: p.id, name: p.name, role: p.title || '', department: deptName(p.deptId),
+          kind: p.kind === 'agent' ? 'agent' : 'human', status: p.status,
+          responsibilities: p.responsibilities || [], note: p.note || ''
+        })),
+        tasks: st.tasks.map((t) => ({
+          id: t.id, title: t.title, project: S.project(t.projectId) ? S.project(t.projectId).name : '',
+          owner: S.person(t.ownerPersonId) ? S.person(t.ownerPersonId).name : '',
+          department: deptName(t.deptId), due: t.dueDate, status: t.status,
+          output: t.output, waiting_on_owner: !!t.waitingOnOwner, client_visible: t.clientVisible !== false,
+          handovers: (t.handovers || []).map((h) => ({
+            at: h.at, from: deptName(h.fromDept), to: deptName(h.toDept),
+            by: S.person(h.byPerson) ? S.person(h.byPerson).name : '',
+            what: h.what, next_owner: S.person(h.nextOwner) ? S.person(h.nextOwner).name : ''
+          }))
+        }))
+      };
+    }
+  };
+
+  global.DataFile = DataFile;
+})(window);
+
 /* ===== js/main.js ===== */
 /* main.js — التطبيق: الربط بين الحالة والواجهة والمكتب ثلاثي الأبعاد */
 (function (global) {
@@ -2559,6 +2847,17 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     async init() {
       await S.load();
       document.documentElement.style.setProperty('--accent', S.state.brand.accent);
+      this.dataFile = { pending: false, seeded: false, error: '', version: null, updatedAt: null };
+      if (global.DataFile) {
+        try {
+          const r = await global.DataFile.bootstrap();
+          this.dataFile.pending = !!r.pending;
+          this.dataFile.seeded = !!r.seeded;
+          this.dataFile.version = S.state.meta.fileVersion;
+          this.dataFile.updatedAt = S.state.meta.fileUpdatedAt;
+          this.dataFile.error = global.DataFile.lastError || '';
+        } catch (err) { this.dataFile.error = String(err.message || err); }
+      }
       this.applyBrand();
       const canvas = document.getElementById('scene3d');
       const minimap = document.getElementById('minimap');
@@ -2567,6 +2866,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       this.rebuildScene();
       this.bindChrome();
       this.bindResize();
+      this.renderDataBanner();
       this.selectView(this.view);
       this.refresh();
       this.startLoop();
@@ -2645,8 +2945,64 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       UI.renderNav(this.scene);
     },
 
+    dataFileSummary() {
+      const d = this.dataFile || {};
+      const bits = [];
+      if (d.error) bits.push(d.error);
+      else bits.push('مقروء من الريبو');
+      bits.push('نسخة الملف: ' + (d.version == null ? 'غير محددة' : d.version));
+      if (d.updatedAt) bits.push('آخر تحديث في الملف: ' + new Date(d.updatedAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      if (S.state.meta.importedAt) bits.push('آخر استيراد: ' + new Date(S.state.meta.importedAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      if (d.pending) bits.push('فيه نسخة أحدث مستنية الاستيراد');
+      return bits.join(' · ');
+    },
+
+    renderDataBanner() {
+      const el = document.getElementById('dataBanner');
+      if (!el) return;
+      const d = this.dataFile || {};
+      if (!d.pending) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = '<span>فيه نسخة أحدث من <b>office-data.json</b>' +
+        (d.version != null ? ' (نسخة ' + UI.esc(String(d.version)) + ')' : '') + '.</span>' +
+        '<button class="btn btn-sm btn-primary" id="dfBannerImport" type="button">استيراد</button>' +
+        '<button class="btn btn-sm btn-ghost" id="dfBannerDismiss" type="button">مش دلوقتي</button>';
+      el.querySelector('#dfBannerImport').addEventListener('click', () => this.importDataFile());
+      el.querySelector('#dfBannerDismiss').addEventListener('click', () => { el.hidden = true; });
+    },
+
+    importDataFile() {
+      const st = S.state;
+      this.confirm('استيراد office-data.json',
+        'هيستبدل الأقسام (' + st.departments.length + ') والأشخاص (' + st.people.filter((p) => p.kind !== 'assistant').length + ') والمهام (' + st.tasks.length + ') اللي عندك دلوقتي ببيانات الملف. أي تعديل محلي عملته هيتمسح. العملاء المحتملون والإعدادات مش بيتلمسوا.',
+        async () => {
+          const r = await global.DataFile.importNow();
+          if (!r.ok) return this.toast(r.error || 'الاستيراد فشل');
+          this.dataFile.pending = false;
+          this.dataFile.version = S.state.meta.fileVersion;
+          this.dataFile.updatedAt = S.state.meta.fileUpdatedAt;
+          this.rebuildScene();
+          this.refresh();
+          this.renderDataBanner();
+          UI.sideEmpty();
+          this.toast('تم الاستيراد من الملف');
+        });
+    },
+
+    exportSchema() {
+      try {
+        const blob = new Blob([JSON.stringify(global.DataFile.exportSchema(), null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'office-data.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        this.toast('اتنزّل office-data.json');
+      } catch (e) { this.toast('المتصفح منع التنزيل'); }
+    },
+
     refresh() {
       this.applyBrand();
+      this.renderDataBanner();
       UI.renderToday();
       UI.renderBoard();
       global.UI2.renderTeam();
@@ -2740,7 +3096,9 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
           '<span class="badge">' + UI.esc(UI.relDue(t)) + '</span>' +
           (t.demo ? '<span class="badge b-demo">بيانات تجريبية</span>' : '') +
         '</div>' +
-        '<div class="section"><h4>المسؤول عن التسليم</h4><div>' + UI.esc(p ? p.name + ' — ' + (p.title || '') : 'غير معيّن') + '</div></div>' +
+        '<div class="section"><h4>المسؤول عن التسليم</h4><div>' + UI.esc(p ? p.name + ' — ' + (p.title || '') : 'غير معيّن') + '</div>' +
+          (p && p.kind === 'agent' ? '<div class="card-note" style="margin-top:6px">المسؤول وكيل آلي. الحالة اللي فوق جاية من ملف البيانات، ومش دليل إن حد شاف أو نفّذ حاجة في التطبيق.</div>' : '') +
+        '</div>' +
         '<div class="section"><h4>المخرج المطلوب</h4><div>' + UI.esc(t.output || '—') + '</div></div>' +
         (t.waitingOnOwner ? '<div class="card" style="border-color:#5a4620"><div class="card-title">مستني قرارك</div><div class="card-note">المهمة دي واقفة على موافقة المالك.</div></div>' : '') +
         '<div class="section"><h4>نقل الحالة</h4><div class="row-actions">' + steps + '</div></div>' +
@@ -2901,4 +3259,4 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
 
 </script>
 </body>
-                        </html>
+  </html>
