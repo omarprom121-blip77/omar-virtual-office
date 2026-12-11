@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# بيانات المكتب الحقيقية — محلية فقط، مش بتتعمل commit
+office-data.local.json
+*.local.json
+
 # ملفات النظام والمحرر
 .DS_Store
 Thumbs.db
