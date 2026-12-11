@@ -149,11 +149,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         clean = self.path.split("?")[0]
-        # office-data.json بيفضل في جذر الريبو وبيتقدّم هنا كمان
-        if clean == "/office-data.json":
-            path = ROOT / "office-data.json"
+        # ملفات بيانات المكتب (العام والمحلي) من جذر الريبو
+        if clean in ("/office-data.json", "/office-data.local.json"):
+            name = clean.lstrip("/")
+            path = ROOT / name
             if not path.exists():
-                self.send_error(404, "office-data.json not found")
+                self.send_error(404, name + " not found")
                 return
             body = path.read_bytes()
             self.send_response(200)
