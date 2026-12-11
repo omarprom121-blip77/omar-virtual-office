@@ -165,10 +165,11 @@
       '</div>' +
 
       '<div class="panel"><h3>بيانات المكتب من ملف</h3>' +
-        '<p class="muted">التطبيق بيقرا <b>office-data.json</b> من الريبو. لو مفيش بيانات محلية، بيبذر منها أول مرة. تعديلاتك المحلية بتتحفظ في المتصفح وبتفضل هي الأولى — والاستيراد بيستبدلها لما تطلبه.</p>' +
+        '<p class="muted">التطبيق بيقرا <b>office-data.local.json</b> من جهازك الأول (لو موجود، ومش بيتعمله commit)، وبعده <b>office-data.json</b> من الريبو وهو ملف نموذج فاضي. بيانات الشغل الحقيقية متحطش في الريبو أبدًا — الريبو ده عام. لو مفيش بيانات محلية، بيبذر منها أول مرة. تعديلاتك المحلية بتتحفظ في المتصفح وبتفضل هي الأولى — والاستيراد بيستبدلها لما تطلبه.</p>' +
         '<div class="list-row"><div class="grow"><b>حالة الملف</b><div class="dim">' + esc(global.App.dataFileSummary()) + '</div></div></div>' +
         '<div class="row-actions">' +
-        '<button class="btn btn-sm btn-primary" id="dfImport" type="button">استيراد من office-data.json</button>' +
+        '<button class="btn btn-sm btn-primary" id="dfLocalImport" type="button">استيراد ملف من جهازي…</button>' +
+        '<button class="btn btn-sm" id="dfImport" type="button">استيراد من ملف الريبو</button>' +
         '<button class="btn btn-sm" id="dfExport" type="button">تصدير بياناتك بصيغة office-data.json</button>' +
         '</div>' +
         '<div class="dim" style="margin-top:8px">الاستيراد بيستبدل: الأقسام (' + st.departments.length + ') والأشخاص (' + st.people.filter((p) => p.kind !== 'assistant').length + ') والمهام (' + st.tasks.length + '). العملاء المحتملون مش بيتلمسوا.</div>' +
@@ -209,6 +210,8 @@
     wrap.querySelectorAll('[data-del-person]').forEach((b) => b.addEventListener('click', () => global.App.deletePerson(b.getAttribute('data-del-person'))));
     wrap.querySelectorAll('[data-edit-project]').forEach((b) => b.addEventListener('click', () => global.Forms.projectModal(b.getAttribute('data-edit-project'))));
     wrap.querySelectorAll('[data-del-project]').forEach((b) => b.addEventListener('click', () => global.App.deleteProject(b.getAttribute('data-del-project'))));
+    const dfl = document.getElementById('dfLocalImport');
+    if (dfl) dfl.addEventListener('click', () => global.App.importLocalFile());
     const dfi = document.getElementById('dfImport');
     if (dfi) dfi.addEventListener('click', () => global.App.importDataFile());
     const dfe = document.getElementById('dfExport');
