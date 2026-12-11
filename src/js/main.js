@@ -25,6 +25,8 @@
           this.dataFile.pending = !!r.pending;
           this.dataFile.seeded = !!r.seeded;
           this.dataFile.version = S.state.meta.fileVersion;
+          const lf = global.DataFile.lastFile;
+          this.dataFile.fileVersion = lf && lf.meta && lf.meta.version !== undefined ? lf.meta.version : null;
           this.dataFile.updatedAt = S.state.meta.fileUpdatedAt;
           this.dataFile.error = global.DataFile.lastError || '';
         } catch (err) { this.dataFile.error = String(err.message || err); }
@@ -135,7 +137,8 @@
       if (!d.pending) { el.hidden = true; el.innerHTML = ''; return; }
       el.hidden = false;
       el.innerHTML = '<span>فيه نسخة أحدث من <b>office-data.json</b>' +
-        (d.version != null ? ' (نسخة ' + UI.esc(String(d.version)) + ')' : '') + '.</span>' +
+        (d.fileVersion != null ? ' (نسخة الملف ' + UI.esc(String(d.fileVersion)) + ')' : '') +
+        (d.version != null ? ' — اللي عندك نسخة ' + UI.esc(String(d.version)) : '') + '.</span>' +
         '<button class="btn btn-sm btn-primary" id="dfBannerImport" type="button">استيراد</button>' +
         '<button class="btn btn-sm btn-ghost" id="dfBannerDismiss" type="button">مش دلوقتي</button>';
       el.querySelector('#dfBannerImport').addEventListener('click', () => this.importDataFile());
@@ -151,6 +154,9 @@
           if (!r.ok) return this.toast(r.error || 'الاستيراد فشل');
           this.dataFile.pending = false;
           this.dataFile.version = S.state.meta.fileVersion;
+          this.dataFile.fileVersion = this.dataFile.fileVersion;
+          const lf = global.DataFile.lastFile;
+          this.dataFile.fileVersion = lf && lf.meta && lf.meta.version !== undefined ? lf.meta.version : null;
           this.dataFile.updatedAt = S.state.meta.fileUpdatedAt;
           this.rebuildScene();
           this.refresh();
