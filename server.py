@@ -148,7 +148,22 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/api/models":
+        clean = self.path.split("?")[0]
+        # office-data.json بيفضل في جذر الريبو وبيتقدّم هنا كمان
+        if clean == "/office-data.json":
+            path = ROOT / "office-data.json"
+            if not path.exists():
+                self.send_error(404, "office-data.json not found")
+                return
+            body = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if clean == "/api/models":
             items = []
             for m in models():
                 items.append({
