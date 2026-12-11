@@ -24,9 +24,11 @@ dist/index.html ← ناتج البناء
 ```bash
 git clone https://github.com/omarprom121-blip77/omar-virtual-office.git
 cd omar-virtual-office
-cp .env.example .env        # حط مفاتيحك جوه .env (اختياري للمكتب، مطلوب للمساعد)
+python3 setup_keys.py       # بيسألك على المفتاحين ويكتبهم في .env (اختياري للمكتب، مطلوب للمساعد)
 python3 server.py           # http://localhost:8000
 ```
+
+`setup_keys.py` بيسألك على كل مفتاح على حدة والكتابة مخفية على الشاشة، ويكتب `.env` بصلاحية 600. المفاتيح مش بتتطبع ومش بتتحفظ في أي مكان تاني. لو مش عايز مساعد آلي، اتخطى الخطوة دي وشغّل `server.py` على طول (أو انسخ `.env.example` لـ `.env` بنفسك).
 
 بعدها افتح **http://localhost:8000**.
 
