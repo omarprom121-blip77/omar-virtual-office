@@ -84,10 +84,19 @@
         });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.reply) {
-          const err = (data && (data.message || data.error)) || ('HTTP ' + res.status);
-          if (res.status === 404) this.status = 'offline';
-          this.lastError = err;
-          this.messages.push({ role: 'notice', text: 'المساعد ما قدرش يرد: ' + err, at: Date.now() });
+          if (res.status === 404 || res.status === 405) {
+            this.status = 'offline';
+            this.lastError = 'مفيش سيرفر محلي';
+            this.messages.push({
+              role: 'notice',
+              text: 'مفيش سيرفر محلي هنا (النسخة اللي على الإنترنت واجهة بس). شغّل python3 server.py على جهازك وافتح localhost:8000، ومش هتلاقي رد من غير كده.',
+              at: Date.now()
+            });
+          } else {
+            const err = (data && (data.message || data.error)) || ('HTTP ' + res.status);
+            this.lastError = err;
+            this.messages.push({ role: 'notice', text: 'المساعد ما قدرش يرد: ' + err, at: Date.now() });
+          }
         } else {
           this.status = 'online';
           this.messages.push({ role: 'assistant', text: data.reply, at: Date.now(), model: data.model });
