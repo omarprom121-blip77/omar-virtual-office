@@ -22,6 +22,7 @@
 [hidden]{display:none!important}
 html,body{margin:0;padding:0;height:100%}
 body{
+  overflow-x:hidden;
   background:radial-gradient(1200px 600px at 80% -10%, #16213a 0%, var(--bg) 60%);
   color:var(--text); font-family:var(--font); font-size:15px; line-height:1.6;
   -webkit-font-smoothing:antialiased; overflow:hidden;
@@ -32,11 +33,13 @@ h1,h2,h3,h4,p{margin:0}
 
 /* ---------- topbar ---------- */
 .topbar{
-  display:flex;align-items:center;gap:14px;padding:10px 16px;
+  display:flex;align-items:center;gap:14px;padding:10px 16px;flex-wrap:wrap;row-gap:6px;
   background:rgba(13,17,23,.86);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line);z-index:30;flex:0 0 auto;
 }
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto}
+.brand-text{min-width:0;overflow:hidden}
+.brand-name{overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .brand-mark{
   width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
   background:linear-gradient(150deg,var(--accent),#e08c1c);color:var(--accent-ink);
@@ -55,7 +58,8 @@ h1,h2,h3,h4,p{margin:0}
 .topbar-side{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .viewer-chip{
   border:1px solid var(--line2);background:var(--panel);border-radius:999px;
-  padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--text)
+  padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--text);
+  max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
 }
 .viewer-chip:hover{border-color:var(--accent)}
 .save-pill{
@@ -322,11 +326,58 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
   .task-table th:nth-child(2),.task-table td:nth-child(2),
   .task-table th:nth-child(7),.task-table td:nth-child(7){display:none}
 }
+@media (max-width:760px){
+  .topbar{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand side" "tabs tabs";
+    gap:7px;padding:8px 10px;align-items:center
+  }
+  .brand{grid-area:brand;min-width:0}
+  .brand-name{font-size:15px;max-width:none}
+  .brand-field{display:none}
+  .brand-mark{width:34px;height:34px;font-size:17px;border-radius:10px}
+  .topbar-side{grid-area:side;gap:6px}
+  .tabs{
+    grid-area:tabs;width:100%;overflow-x:auto;flex-wrap:nowrap;
+    padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:6px 11px;font-size:12.5px;flex:0 0 auto}
+  .viewer-chip{max-width:132px;padding:5px 10px;font-size:11.5px}
+  .save-pill{padding:3px 8px;font-size:11px}
+}
+@media (max-width:400px){
+  .save-pill{display:none}
+  .brand-name{font-size:14px}
+  .viewer-chip{max-width:112px}
+}
 @media (max-width:520px){
   .nav-panel{display:none}
-  .tabs .tab{padding:6px 10px;font-size:12.5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- ai employee ---------- */
+.ai-log{
+  display:flex;flex-direction:column;gap:8px;max-height:44dvh;overflow:auto;
+  padding:6px 2px;margin-bottom:10px
+}
+.ai-msg{
+  font-size:13px;line-height:1.65;padding:9px 11px;border-radius:12px;
+  border:1px solid var(--line2);white-space:pre-wrap;word-break:break-word;max-width:96%
+}
+.ai-msg.is-me{background:var(--panel2);align-self:flex-start;border-color:#3c4a5f}
+.ai-msg.is-ai{background:#101a26;border-color:#2b4a63;align-self:flex-end}
+.ai-msg-foot{margin-top:7px;display:flex;gap:6px}
+.ai-note{
+  font-size:12.5px;color:var(--muted);background:var(--panel);border:1px dashed var(--line2);
+  border-radius:10px;padding:9px 11px;line-height:1.6
+}
+.ai-compose{display:flex;gap:8px;align-items:flex-end}
+.ai-compose textarea{flex:1 1 auto;min-height:52px}
+.ai-code{
+  background:#0c1219;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;
+  font-size:12px;color:#b9cbe6;direction:ltr;text-align:left;overflow:auto;margin:8px 0;white-space:pre
+}
 
 </style>
 </head>
@@ -343,7 +394,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     </div>
 
     <nav class="tabs" id="tabs" aria-label="أقسام التطبيق">
-      <button class="tab is-active" data-view="office" type="button">المكتب 3D</button>
+      <button class="tab is-active" data-view="office" type="button">المكتب</button>
       <button class="tab" data-view="board" type="button">اللوحة</button>
       <button class="tab" data-view="team" type="button">الفريق</button>
       <button class="tab" data-view="tasks" type="button">المهام</button>
@@ -561,6 +612,14 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
         status: 'available', note: 'عضو تجريبي — عدّله أو احذفه من الإعدادات',
         perms: { see: 'own', manage: false } }
     ];
+
+    people.push({
+      id: 'p-ai', name: 'المساعد الآلي', title: 'مساعد آلي (AI)', deptId: 'dep-mgmt', kind: 'assistant', isDemo: false,
+      assistantConnected: false,
+      responsibilities: ['يقرا مهام المكتب ويقترح خطوات', 'يرد على أسئلتك عن الشغل الحالي', 'مش بيبعت ولا بيعدّل أي حاجة لوحده'],
+      status: 'available', note: 'مساعد آلي حقيقي بيشتغل من السيرفر المحلي بمفتاحك. مش موظف ومش شخص.',
+      perms: { see: 'all', manage: false }
+    });
 
     const projects = [
       { id: 'pr-1', name: 'موقع مطعم البيتزا', client: 'عميل تجريبي', clientPortal: true, demo: true },
@@ -788,6 +847,15 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     data.people = (data.people || []).map((p) => Object.assign({ status: 'available', perms: { see: 'own', manage: false }, responsibilities: [], isDemo: p.kind === 'demo' }, p));
     data.tasks = (data.tasks || []).map((t) => Object.assign({ handovers: [], updates: [], waitingOnOwner: false, clientVisible: true }, t));
     data.departments = data.departments || [];
+    if (!data.people.some((p) => p.kind === 'assistant')) {
+      data.people.push({
+        id: 'p-ai', name: 'المساعد الآلي', title: 'مساعد آلي (AI)', deptId: (data.departments[0] || {}).id || '', kind: 'assistant',
+        isDemo: false, assistantConnected: false, status: 'available',
+        responsibilities: ['يقرا مهام المكتب ويقترح خطوات', 'يرد على أسئلتك عن الشغل الحالي', 'مش بيبعت ولا بيعدّل أي حاجة لوحده'],
+        note: 'مساعد آلي حقيقي بيشتغل من السيرفر المحلي بمفتاحك. مش موظف ومش شخص.',
+        perms: { see: 'all', manage: false }
+      });
+    }
     data.meta = data.meta || {};
     return data;
   }
@@ -904,6 +972,14 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     // badge (dept color)
     g.fillStyle = opt.badge || '#f0b429';
     g.fillRect(62, 84, 8, 8);
+    if (opt.tag) {
+      g.fillStyle = 'rgba(10,16,24,.9)';
+      g.beginPath(); g.arc(48, 92, 15, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#63b3ed'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#9fd0ff'; g.font = '700 14px "Segoe UI",Tahoma,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(opt.tag, 48, 93);
+    }
     return cv;
   }
 
@@ -1063,8 +1139,8 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       avatars.push({
         id: p.id, name: p.name, x: px, z: pz,
         color: d ? d.color : '#8ea4c0',
-        sprite: E.makeAvatarSprite({ shirt: d ? d.color : '#8ea4c0', skin: SKINS[Math.abs(hash(p.id)) % SKINS.length], hair: HAIRS[Math.abs(hash(p.name)) % HAIRS.length], badge: p.status === 'available' ? '#3ddc97' : p.status === 'busy' ? '#ffb454' : '#93a1b5' }),
-        status: p.status, isDemo: p.kind === 'demo'
+        sprite: E.makeAvatarSprite({ shirt: d ? d.color : '#8ea4c0', skin: SKINS[Math.abs(hash(p.id)) % SKINS.length], hair: HAIRS[Math.abs(hash(p.name)) % HAIRS.length], badge: p.status === 'available' ? '#3ddc97' : p.status === 'busy' ? '#ffb454' : '#93a1b5', tag: p.kind === 'assistant' ? 'AI' : null }),
+        status: p.status, isDemo: p.kind === 'demo', isAI: p.kind === 'assistant'
       });
     });
 
@@ -2161,7 +2237,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       (t && t.projectId === pr.id ? ' selected' : '') + '>' + esc(pr.name) + '</option>').join('');
     const statusOpts = Object.keys(UI.STATUS).map((s) => '<option value="' + s + '"' + (t && t.status === s ? ' selected' : '') + '>' + UI.STATUS[s] + '</option>').join('');
     const m = openModal(t ? 'المهمة' : 'مهمة جديدة',
-      '<label class="field"><span>عنوان المهمة</span><input class="input" id="tTitle" value="' + esc(t ? t.title : '') + '"></label>' +
+      '<label class="field"><span>عنوان المهمة</span><input class="input" id="tTitle" value="' + esc(t ? t.title : (d.title || '')) + '"></label>' +
       '<div class="grid2">' +
         '<label class="field"><span>المشروع</span><select class="input" id="tProject">' + projectOpts + '</select></label>' +
         '<label class="field"><span>القسم المسؤول</span><select class="input" id="tDept">' + deptOpts + '</select></label>' +
@@ -2172,7 +2248,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       '</div>' +
       '<div class="grid2">' +
         '<label class="field"><span>الحالة</span><select class="input" id="tStatus">' + statusOpts + '</select></label>' +
-        '<label class="field"><span>المخرج المطلوب</span><input class="input" id="tOutput" value="' + esc(t ? t.output || '' : '') + '" placeholder="مثال: لينك جاهز للتجربة"></label>' +
+        '<label class="field"><span>المخرج المطلوب</span><input class="input" id="tOutput" value="' + esc(t ? t.output || '' : (d.output || '')) + '" placeholder="مثال: لينك جاهز للتجربة"></label>' +
       '</div>' +
       '<label class="toggle"><input type="checkbox" id="tOwnerDecide"' + (t && t.waitingOnOwner ? ' checked' : '') + '> مستني قرار المالك (يظهر في «مستني قرارك»)</label>' +
       '<label class="toggle"><input type="checkbox" id="tClientVisible"' + (!t || t.clientVisible !== false ? ' checked' : '') + '> يظهر في بوابة العميل</label>' +
@@ -2265,6 +2341,194 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
   global.Forms = { personModal, deptModal, projectModal, leadModal, logContact, taskModal, handoverModal, openModal, closeModal };
 })(window);
 
+/* ===== js/ai.js ===== */
+/* ai.js — المساعد الآلي: يتكلم مع السيرفر المحلي، ومستحيل يدّعي إنه رد من غير سيرفر */
+(function (global) {
+  'use strict';
+  const S = global.Store;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const AI = {
+    status: 'unknown',      // unknown | online | offline
+    models: [],
+    current: null,
+    messages: [],           // {role:'user'|'assistant'|'notice', text, at}
+    busy: false,
+    lastError: '',
+    checked: false,
+
+    /* ---------- connection ---------- */
+    async probe(force) {
+      if (this.checked && !force) return this.status;
+      this.checked = true;
+      try {
+        const res = await fetch('api/models', { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error('http ' + res.status);
+        const data = await res.json();
+        if (!data || !Array.isArray(data.models)) throw new Error('bad shape');
+        this.models = data.models;
+        const usable = data.models.filter((m) => m.configured);
+        this.current = (usable[0] || data.models[0] || {}).model || null;
+        this.status = 'online';
+      } catch (err) {
+        this.status = 'offline';
+        this.models = [];
+        this.current = null;
+      }
+      return this.status;
+    },
+
+    online() { return this.status === 'online'; },
+    configured() { return this.models.some((m) => m.configured); },
+
+    /* ---------- context: اللي المساعد بيشوفه من الشغل الحقيقي ---------- */
+    context() {
+      const st = S.state;
+      const tasks = st.tasks.slice(0, 60).map((t) => {
+        const p = S.person(t.ownerPersonId);
+        const d = S.dept(t.deptId);
+        const pr = S.project(t.projectId);
+        return '- ' + t.title + ' | الحالة: ' + (global.UI ? global.UI.STATUS[t.status] : t.status) +
+          ' | المسؤول: ' + (p ? p.name : 'بدون') +
+          ' | القسم: ' + (d ? d.name : 'بدون') +
+          ' | المشروع: ' + (pr ? pr.name : 'بدون') +
+          ' | الاستحقاق: ' + (t.dueDate || 'بدون') +
+          ' | المخرج: ' + (t.output || 'بدون') +
+          (t.waitingOnOwner ? ' | مستني قرار المالك' : '');
+      }).join('\n');
+      const people = st.people.map((p) => '- ' + p.name + ' (' + (p.title || '') + ') — ' + (S.dept(p.deptId) ? S.dept(p.deptId).name : 'بدون قسم')).join('\n');
+      const today = S.util.todayISO();
+      return [
+        'اسم المكتب: ' + st.brand.name + ' — ' + st.brand.field,
+        'تاريخ النهاردة: ' + today,
+        'الأشخاص:\n' + people,
+        'المهام (' + st.tasks.length + '):\n' + (tasks || 'مفيش مهام'),
+        'المتأخر: ' + st.tasks.filter((t) => S.isLate(t)).length + ' | النهاردة: ' + st.tasks.filter((t) => S.isToday(t)).length + ' | بانتظار المراجعة: ' + st.tasks.filter((t) => t.status === 'review').length
+      ].join('\n\n');
+    },
+
+    /* ---------- chat ---------- */
+    async send(text) {
+      const msg = String(text || '').trim();
+      if (!msg || this.busy) return;
+      this.messages.push({ role: 'user', text: msg, at: Date.now() });
+      this.busy = true;
+      this.renderAgain();
+      try {
+        const res = await fetch('api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: this.current,
+            messages: [
+              { role: 'system', content: this.context() },
+              ...this.messages.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-8).map((m) => ({ role: m.role, content: m.text }))
+            ]
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.reply) {
+          const err = (data && (data.message || data.error)) || ('HTTP ' + res.status);
+          if (res.status === 404) this.status = 'offline';
+          this.lastError = err;
+          this.messages.push({ role: 'notice', text: 'المساعد ما قدرش يرد: ' + err, at: Date.now() });
+        } else {
+          this.status = 'online';
+          this.messages.push({ role: 'assistant', text: data.reply, at: Date.now(), model: data.model });
+        }
+      } catch (err) {
+        this.status = 'offline';
+        this.lastError = 'مفيش سيرفر محلي';
+        this.messages.push({
+          role: 'notice',
+          text: 'المساعد الآلي محتاج السيرفر المحلي. مفيش رد ولا تخمين هنا. شغّله على جهازك بالأوامر اللي تحت.',
+          at: Date.now()
+        });
+      }
+      this.busy = false;
+      this.renderAgain();
+    },
+
+    /* ---------- rendering ---------- */
+    mount: null,
+    renderAgain() { if (this.mount) this.render(this.mount); },
+
+    render(mountEl) {
+      this.mount = mountEl;
+      const offline = this.status === 'offline';
+      const statusChip = offline
+        ? '<span class="chip is-bad">مش متصل بالسيرفر</span>'
+        : this.status === 'online' && this.configured()
+          ? '<span class="chip is-live">متصل · ' + esc(this.models.find((m) => m.configured).provider) + '</span>'
+          : this.status === 'online'
+            ? '<span class="chip is-demo">السيرفر شغال بس مفيش مفتاح</span>'
+            : '<span class="chip">بيتحقق…</span>';
+
+      const models = this.models.length
+        ? '<label class="field" style="margin:0 0 8px"><span>الموديل</span><select class="input" id="aiModel">' +
+          this.models.map((m) => '<option value="' + esc(m.model) + '"' + (m.model === this.current ? ' selected' : '') + (m.configured ? '' : ' disabled') + '>' +
+            esc(m.label) + (m.configured ? '' : ' — مفيش مفتاح') + '</option>').join('') + '</select></label>'
+        : '';
+
+      const msgs = this.messages.length ? this.messages.map((m, i) => {
+        if (m.role === 'notice') return '<div class="ai-note">' + esc(m.text) + '</div>';
+        const mine = m.role === 'user';
+        return '<div class="ai-msg ' + (mine ? 'is-me' : 'is-ai') + '">' + esc(m.text) +
+          (!mine ? '<div class="ai-msg-foot"><button class="btn btn-sm" data-ai-task="' + i + '" type="button">حوّلها لمهمة</button></div>' : '') +
+          '</div>';
+      }).join('') : '<div class="ai-note">اكتب سؤال عن شغلك — زي: «إيه المتأخر عندي؟» أو «اقترح خطة الأسبوع الجاي».</div>';
+
+      const help = offline ? (
+        '<div class="card" style="border-color:#5a2b2b">' +
+        '<div class="card-title">المساعد محتاج السيرفر المحلي</div>' +
+        '<div class="card-note">النسخة اللي على الإنترنت (GitHub Pages) مالهاش سيرفر، فمفيش رد هنا. شغّل النسخة المحلية:</div>' +
+        '<pre class="ai-code">cd omar-virtual-office\npython3 server.py</pre>' +
+        '<div class="card-note">وبعدها افتح <b>http://localhost:8000</b>. المفتاح بيتحط في ملف <b>.env</b> جانب <b>server.py</b>، ومش بيتبعت للمتصفح.</div>' +
+        '<div class="row-actions"><button class="btn btn-sm" id="aiRetry" type="button">جرّب الاتصال تاني</button></div>' +
+        '</div>'
+      ) : '';
+
+      mountEl.innerHTML =
+        '<div class="side-head">' +
+          '<div class="side-avatar" style="background:#63b3ed">AI</div>' +
+          '<div><div class="side-name">المساعد الآلي</div>' +
+          '<div class="side-role">مساعد آلي — مش موظف ومش شخص حقيقي</div>' +
+          '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + statusChip + '</div></div>' +
+        '</div>' +
+        help +
+        models +
+        '<div class="ai-log" id="aiLog">' + msgs + '</div>' +
+        '<div class="ai-compose">' +
+          '<textarea class="input" id="aiInput" rows="2" placeholder="اكتب للمساعد… (Enter للإرسال)"></textarea>' +
+          '<button class="btn btn-primary" id="aiSend" type="button"' + (this.busy ? ' disabled' : '') + '>' + (this.busy ? 'بيبعت…' : 'إرسال') + '</button>' +
+        '</div>' +
+        '<div class="dim" style="margin-top:8px">المساعد بيشوف مهامك وأشخاصك من الحالة الحالية. هو بيقترح بس — مفيش أي إرسال أو تعديل خارجي بيحصل من عنده.</div>';
+
+      const log = mountEl.querySelector('#aiLog');
+      if (log) log.scrollTop = log.scrollHeight;
+
+      const input = mountEl.querySelector('#aiInput');
+      const send = () => { const v = input.value; input.value = ''; this.send(v); };
+      mountEl.querySelector('#aiSend').addEventListener('click', send);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+      });
+      const sel = mountEl.querySelector('#aiModel');
+      if (sel) sel.addEventListener('change', () => { this.current = sel.value; this.renderAgain(); });
+      const retry = mountEl.querySelector('#aiRetry');
+      if (retry) retry.addEventListener('click', async () => { this.checked = false; await this.probe(true); this.renderAgain(); });
+      mountEl.querySelectorAll('[data-ai-task]').forEach((b) => b.addEventListener('click', () => {
+        const m = this.messages[parseInt(b.getAttribute('data-ai-task'), 10)];
+        if (!m) return;
+        const firstLine = m.text.split('\n').map((s) => s.replace(/^[-•*\d.\s]+/, '').trim()).filter(Boolean)[0] || m.text;
+        global.Forms.taskModal(null, { title: firstLine.slice(0, 90), output: m.text.slice(0, 300) });
+      }));
+    }
+  };
+
+  global.AI = AI;
+})(window);
+
 /* ===== js/main.js ===== */
 /* main.js — التطبيق: الربط بين الحالة والواجهة والمكتب ثلاثي الأبعاد */
 (function (global) {
@@ -2297,6 +2561,7 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
       this.selectView(this.view);
       this.refresh();
       this.startLoop();
+      if (global.AI) global.AI.probe().then(() => { if (this.view === 'office' && this._aiOpen) global.AI.renderAgain(); });
       S.subscribe((state, reason) => {
         if (reason === 'saving') this.setSave('saving');
         if (reason === 'saved') this.setSave('saved');
@@ -2414,6 +2679,16 @@ label.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4
     openPerson(id, fromScene) {
       const p = S.person(id); if (!p) return;
       if (this.view !== 'office') this.selectView('office');
+      if (p.kind === 'assistant' && global.AI) {
+        this._aiOpen = true;
+        document.getElementById('sideEmpty').hidden = true;
+        const body = document.getElementById('sideBody');
+        body.hidden = false;
+        global.AI.render(body);
+        if (global.AI.status === 'unknown') global.AI.probe().then(() => global.AI.renderAgain());
+        if (fromScene) this.walkToPerson(id, true);
+        return;
+      }
       UI.renderPersonPanel(p);
       if (fromScene) this.walkToPerson(id, true);
     },
