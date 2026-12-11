@@ -162,22 +162,42 @@
 
   const DataFile = {
     url: 'office-data.json',
+    localUrl: 'office-data.local.json',
+    source: null,
     lastFile: null,
     lastError: '',
 
     async fetchFile() {
-      try {
-        const res = await fetch(this.url + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) { this.lastFile = null; this.lastError = res.status === 404 ? 'مفيش ملف office-data.json في الريبو.' : ('HTTP ' + res.status); return null; }
-        const raw = await res.json();
-        this.lastFile = normalize(raw);
-        this.lastError = '';
-        return this.lastFile;
-      } catch (err) {
-        this.lastFile = null;
-        this.lastError = 'مش قادر أقرا office-data.json (' + (err.message || 'خطأ') + ')';
-        return null;
+      for (const src of [this.localUrl, this.url]) {
+        try {
+          const res = await fetch(src + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) { this.lastError = res.status === 404 ? 'مفيش ملف بيانات (' + src + ').' : ('HTTP ' + res.status); continue; }
+          const raw = await res.json();
+          this.lastFile = normalize(raw);
+          this.lastFile.source = src;
+          this.source = src;
+          this.lastError = '';
+          return this.lastFile;
+        } catch (err) {
+          this.lastError = 'مش قادر أقرا ' + src + ' (' + (err.message || 'خطأ') + ')';
+        }
       }
+      this.lastFile = null;
+      return null;
+    },
+
+    /* استيراد من ملف على جهاز المستخدم — من غير أي رفع لأي مكان */
+    async importFromFileObject(file) {
+      const text = await file.text();
+      const raw = JSON.parse(text);
+      const norm = normalize(raw);
+      if (norm.empty) throw new Error('الملف فاضي (مفيش أقسام ولا أشخاص ولا مهام).');
+      this.applyFile(norm);
+      this.lastFile = norm;
+      this.source = file.name || 'ملف محلي';
+      await S.saveNow();
+      S.emit('datafile');
+      return true;
     },
 
     /* استيراد كامل: بيستبدل الأقسام والأشخاص والمهام */
