@@ -18,6 +18,17 @@
     async init() {
       await S.load();
       document.documentElement.style.setProperty('--accent', S.state.brand.accent);
+      this.dataFile = { pending: false, seeded: false, error: '', version: null, updatedAt: null };
+      if (global.DataFile) {
+        try {
+          const r = await global.DataFile.bootstrap();
+          this.dataFile.pending = !!r.pending;
+          this.dataFile.seeded = !!r.seeded;
+          this.dataFile.version = S.state.meta.fileVersion;
+          this.dataFile.updatedAt = S.state.meta.fileUpdatedAt;
+          this.dataFile.error = global.DataFile.lastError || '';
+        } catch (err) { this.dataFile.error = String(err.message || err); }
+      }
       this.applyBrand();
       const canvas = document.getElementById('scene3d');
       const minimap = document.getElementById('minimap');
@@ -26,6 +37,7 @@
       this.rebuildScene();
       this.bindChrome();
       this.bindResize();
+      this.renderDataBanner();
       this.selectView(this.view);
       this.refresh();
       this.startLoop();
@@ -104,8 +116,64 @@
       UI.renderNav(this.scene);
     },
 
+    dataFileSummary() {
+      const d = this.dataFile || {};
+      const bits = [];
+      if (d.error) bits.push(d.error);
+      else bits.push('مقروء من الريبو');
+      bits.push('نسخة الملف: ' + (d.version == null ? 'غير محددة' : d.version));
+      if (d.updatedAt) bits.push('آخر تحديث في الملف: ' + new Date(d.updatedAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      if (S.state.meta.importedAt) bits.push('آخر استيراد: ' + new Date(S.state.meta.importedAt).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      if (d.pending) bits.push('فيه نسخة أحدث مستنية الاستيراد');
+      return bits.join(' · ');
+    },
+
+    renderDataBanner() {
+      const el = document.getElementById('dataBanner');
+      if (!el) return;
+      const d = this.dataFile || {};
+      if (!d.pending) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = '<span>فيه نسخة أحدث من <b>office-data.json</b>' +
+        (d.version != null ? ' (نسخة ' + UI.esc(String(d.version)) + ')' : '') + '.</span>' +
+        '<button class="btn btn-sm btn-primary" id="dfBannerImport" type="button">استيراد</button>' +
+        '<button class="btn btn-sm btn-ghost" id="dfBannerDismiss" type="button">مش دلوقتي</button>';
+      el.querySelector('#dfBannerImport').addEventListener('click', () => this.importDataFile());
+      el.querySelector('#dfBannerDismiss').addEventListener('click', () => { el.hidden = true; });
+    },
+
+    importDataFile() {
+      const st = S.state;
+      this.confirm('استيراد office-data.json',
+        'هيستبدل الأقسام (' + st.departments.length + ') والأشخاص (' + st.people.filter((p) => p.kind !== 'assistant').length + ') والمهام (' + st.tasks.length + ') اللي عندك دلوقتي ببيانات الملف. أي تعديل محلي عملته هيتمسح. العملاء المحتملون والإعدادات مش بيتلمسوا.',
+        async () => {
+          const r = await global.DataFile.importNow();
+          if (!r.ok) return this.toast(r.error || 'الاستيراد فشل');
+          this.dataFile.pending = false;
+          this.dataFile.version = S.state.meta.fileVersion;
+          this.dataFile.updatedAt = S.state.meta.fileUpdatedAt;
+          this.rebuildScene();
+          this.refresh();
+          this.renderDataBanner();
+          UI.sideEmpty();
+          this.toast('تم الاستيراد من الملف');
+        });
+    },
+
+    exportSchema() {
+      try {
+        const blob = new Blob([JSON.stringify(global.DataFile.exportSchema(), null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'office-data.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        this.toast('اتنزّل office-data.json');
+      } catch (e) { this.toast('المتصفح منع التنزيل'); }
+    },
+
     refresh() {
       this.applyBrand();
+      this.renderDataBanner();
       UI.renderToday();
       UI.renderBoard();
       global.UI2.renderTeam();
@@ -199,7 +267,9 @@
           '<span class="badge">' + UI.esc(UI.relDue(t)) + '</span>' +
           (t.demo ? '<span class="badge b-demo">بيانات تجريبية</span>' : '') +
         '</div>' +
-        '<div class="section"><h4>المسؤول عن التسليم</h4><div>' + UI.esc(p ? p.name + ' — ' + (p.title || '') : 'غير معيّن') + '</div></div>' +
+        '<div class="section"><h4>المسؤول عن التسليم</h4><div>' + UI.esc(p ? p.name + ' — ' + (p.title || '') : 'غير معيّن') + '</div>' +
+          (p && p.kind === 'agent' ? '<div class="card-note" style="margin-top:6px">المسؤول وكيل آلي. الحالة اللي فوق جاية من ملف البيانات، ومش دليل إن حد شاف أو نفّذ حاجة في التطبيق.</div>' : '') +
+        '</div>' +
         '<div class="section"><h4>المخرج المطلوب</h4><div>' + UI.esc(t.output || '—') + '</div></div>' +
         (t.waitingOnOwner ? '<div class="card" style="border-color:#5a4620"><div class="card-title">مستني قرارك</div><div class="card-note">المهمة دي واقفة على موافقة المالك.</div></div>' : '') +
         '<div class="section"><h4>نقل الحالة</h4><div class="row-actions">' + steps + '</div></div>' +
