@@ -166,6 +166,34 @@
         });
     },
 
+    importLocalFile() {
+      const input = document.getElementById('dataFileInput');
+      if (!input) return;
+      input.value = '';
+      input.onchange = async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const st = S.state;
+        this.confirm('استيراد ملف من جهازك',
+          'هيقرا الملف اللي اخترته (' + UI.esc(file.name) + ') ويستبدل الأقسام (' + st.departments.length + ') والأشخاص (' + st.people.filter((p) => p.kind !== 'assistant').length + ') والمهام (' + st.tasks.length + ') اللي عندك. الملف مش بيترفع لأي مكان، وبيتقرا هنا في المتصفح بس.',
+          async () => {
+            try {
+              await global.DataFile.importFromFileObject(file);
+              this.dataFile.pending = false;
+              this.dataFile.version = S.state.meta.fileVersion;
+              this.dataFile.fileVersion = S.state.meta.fileVersion;
+              this.rebuildScene();
+              this.refresh();
+              UI.sideEmpty();
+              this.toast('تم الاستيراد من ' + file.name);
+            } catch (err) {
+              this.toast('الملف مش صالح: ' + (err.message || err));
+            }
+          });
+      };
+      input.click();
+    },
+
     exportSchema() {
       try {
         const blob = new Blob([JSON.stringify(global.DataFile.exportSchema(), null, 2)], { type: 'application/json' });
